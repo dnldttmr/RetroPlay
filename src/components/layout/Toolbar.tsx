@@ -1,4 +1,5 @@
 import { useEmulatorStore } from '../../store/emulatorStore'
+import { VolumeControl } from './VolumeControl'
 import { BatteryIcon, ClockIcon, GamepadIcon } from '../icons/Icons'
 
 export function Toolbar() {
@@ -33,6 +34,7 @@ export function Toolbar() {
         <GamepadIcon className="h-4 w-4" />
         <BatteryIcon className="h-4 w-4" />
         <ClockIcon className="h-4 w-4" />
+        <VolumeControl />
       </div>
     </header>
   )

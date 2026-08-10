@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import mGBA, { type mGBAEmulator } from '@thenick775/mgba-wasm'
 import { readSaveState, writeSaveState } from '../lib/saveStatePersistence'
 import { useSaveStateStore } from '../store/saveStateStore'
+import { selectEffectiveVolume, useAudioStore } from '../store/audioStore'
 
 const DEFAULT_SAVE_SLOT = 0
 
@@ -110,6 +111,11 @@ export function useMgba(
           emulator.loadAutoSaveState()
         }
 
+        // Read straight from the store so the starting volume is current
+        // without the volume becoming a dependency of this boot effect —
+        // changing it must not restart the emulator.
+        emulator.setVolume(selectEffectiveVolume(useAudioStore.getState()))
+
         if (autoPlay) {
           emulator.resumeGame()
           setIsPlaying(true)
@@ -149,6 +155,12 @@ export function useMgba(
       setIsPlaying(false)
     }
   }, [canvasRef, romBuffer, fileName, autoPlay, saveStateId, saveStateLabel])
+
+  // Volume changes apply to the running core right away.
+  const effectiveVolume = useAudioStore(selectEffectiveVolume)
+  useEffect(() => {
+    moduleRef.current?.setVolume(effectiveVolume)
+  }, [effectiveVolume])
 
   const play = useCallback(() => {
     if (!moduleRef.current) return
