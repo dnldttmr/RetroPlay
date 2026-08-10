@@ -1,11 +1,22 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import mGBA, { type mGBAEmulator } from '@thenick775/mgba-wasm'
+import { readSaveState, writeSaveState } from '../lib/saveStatePersistence'
+import { useSaveStateStore } from '../store/saveStateStore'
 
 const DEFAULT_SAVE_SLOT = 0
 
 export interface UseMgbaOptions {
   fileName?: string
   autoPlay?: boolean
+  /**
+   * Stable id the emulator's save state is stored under. The core names its
+   * own auto save state after the rom's file name alone, which would collide
+   * between identically named roms in different folders — so states are kept
+   * in our own IndexedDB store keyed by this id instead.
+   */
+  saveStateId?: string
+  /** Human readable name shown for the save state in the settings drawer. */
+  saveStateLabel?: string
 }
 
 export interface UseMgbaControls {
@@ -25,7 +36,7 @@ export function useMgba(
   romBuffer: ArrayBuffer | null,
   options: UseMgbaOptions = {},
 ): UseMgbaControls {
-  const { fileName = 'game.gba', autoPlay = true } = options
+  const { fileName = 'game.gba', autoPlay = true, saveStateId, saveStateLabel } = options
   const moduleRef = useRef<mGBAEmulator | null>(null)
   const [isReady, setIsReady] = useState(false)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -41,6 +52,30 @@ export function useMgba(
     setIsPlaying(false)
     setError(null)
 
+    // Reading the state out of the core is synchronous, so this stays safe to
+    // call while tearing down: the bytes are copied out before the module is
+    // quit, and only the IndexedDB write (which outlives this component)
+    // happens asynchronously.
+    function captureSaveState() {
+      const emulator = moduleRef.current
+      if (!emulator || !saveStateId) return
+
+      try {
+        emulator.forceAutoSaveState()
+        const captured = emulator.getAutoSaveState()
+        if (!captured) return
+
+        const data = captured.data.slice()
+        void writeSaveState(saveStateId, saveStateLabel ?? fileName, data)
+          .then(({ romId, label, savedAt }) =>
+            useSaveStateStore.getState().upsertSaveState({ romId, label, savedAt }),
+          )
+          .catch((err) => console.error('Failed to persist the save state', err))
+      } catch (err) {
+        console.error('Failed to capture the save state', err)
+      }
+    }
+
     async function boot(canvas: HTMLCanvasElement, buffer: ArrayBuffer) {
       try {
         const emulator = await mGBA({ canvas })
@@ -49,6 +84,11 @@ export function useMgba(
           return
         }
         await emulator.FSInit()
+
+        // The core's own auto save state is keyed by file name only, so letting
+        // it restore automatically could resume a same-named rom from another
+        // folder. We restore from our own store below instead.
+        emulator.setCoreSettings({ restoreAutoSaveStateOnLoad: false })
 
         const file = new File([buffer], fileName)
         await new Promise<void>((resolve) => emulator.uploadRom(file, () => resolve()))
@@ -59,6 +99,16 @@ export function useMgba(
 
         const loaded = emulator.loadGame(`${emulator.filePaths().gamePath}/${file.name}`)
         if (!loaded) throw new Error('Failed to load ROM into the mGBA core.')
+
+        const stored = saveStateId ? await readSaveState(saveStateId) : null
+        if (cancelled) {
+          emulator.quitMgba()
+          return
+        }
+        if (stored && emulator.autoSaveStateName) {
+          await emulator.uploadAutoSaveState(emulator.autoSaveStateName, stored.data)
+          emulator.loadAutoSaveState()
+        }
 
         if (autoPlay) {
           emulator.resumeGame()
@@ -78,8 +128,13 @@ export function useMgba(
 
     boot(canvas, buffer)
 
+    // Closing the tab tears the page down without running React cleanups.
+    window.addEventListener('pagehide', captureSaveState)
+
     return () => {
       cancelled = true
+      window.removeEventListener('pagehide', captureSaveState)
+      captureSaveState()
       try {
         // The Emscripten runtime unwinds its C stack by throwing on exit;
         // left uncaught, that exception surfaces during this unmount and
@@ -93,7 +148,7 @@ export function useMgba(
       setIsReady(false)
       setIsPlaying(false)
     }
-  }, [canvasRef, romBuffer, fileName, autoPlay])
+  }, [canvasRef, romBuffer, fileName, autoPlay, saveStateId, saveStateLabel])
 
   const play = useCallback(() => {
     if (!moduleRef.current) return

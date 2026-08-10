@@ -19,6 +19,8 @@ export function PlayerScreen() {
 
   const { isReady, isPlaying, error, play, pause, reset } = useMgba(canvasRef, rom?.data ?? null, {
     fileName: rom?.fileName,
+    saveStateId: rom?.id,
+    saveStateLabel: rom?.header.title || rom?.fileName,
   })
 
   useDocumentTitle(`${rom?.header.title || rom?.fileName || 'Bibliothek'} · OpenmGBA`)
