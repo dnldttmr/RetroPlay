@@ -2,14 +2,15 @@ import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useLibraryStore } from '../../store/libraryStore'
 import { useRecentlyPlayedStore } from '../../store/recentlyPlayedStore'
-import {
-  FlameIcon,
-  FolderPlusIcon,
-  GamepadIcon,
-  GridIcon,
-  PlayCircleIcon,
-  PlusIcon,
-} from '../icons/Icons'
+import { FlameIcon, FolderPlusIcon, GridIcon, PlayCircleIcon, PlusIcon } from '../icons/Icons'
+import gameBoyAdvanceIcon from '../../assets/platforms/game-boy-advance.png'
+import gameBoyColorIcon from '../../assets/platforms/game-boy-color.png'
+import gameBoyIcon from '../../assets/platforms/game-boy.png'
+
+function PlatformIcon({ src }: { src: string }) {
+  // Decorative — the adjacent label already names the platform.
+  return <img src={src} alt="" className="h-4 w-4 shrink-0" />
+}
 
 interface SidebarProps {
   onPickFolder: () => void
@@ -49,13 +50,13 @@ export function Sidebar({ onPickFolder, isScanning }: SidebarProps) {
       <div className="flex flex-col gap-1">
         <span className="px-3 font-mono text-xs tracking-widest text-neutral-500">PLATTFORMEN</span>
         <SidebarItem
-          icon={<GamepadIcon className="h-4 w-4" />}
-          label="GBA"
+          icon={<PlatformIcon src={gameBoyAdvanceIcon} />}
+          label="Game Boy Advance"
           to="/game-boy-advance"
           disabled={!hasRoms}
         />
-        <SidebarItem icon={<GamepadIcon className="h-4 w-4" />} label="GBC" disabled />
-        <SidebarItem icon={<GamepadIcon className="h-4 w-4" />} label="Gameboy" disabled />
+        <SidebarItem icon={<PlatformIcon src={gameBoyColorIcon} />} label="Game Boy Color" disabled />
+        <SidebarItem icon={<PlatformIcon src={gameBoyIcon} />} label="Game Boy" disabled />
       </div>
     </aside>
   )
