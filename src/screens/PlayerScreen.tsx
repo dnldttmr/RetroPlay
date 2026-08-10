@@ -6,6 +6,7 @@ import { useMgba } from '../hooks/useMgba'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { CanvasContainer } from '../components/layout/CanvasContainer'
 import { ControlOverlay } from '../components/layout/ControlOverlay'
+import { VolumeControl } from '../components/layout/VolumeControl'
 
 export function PlayerScreen() {
   const { romId } = useParams<{ romId: string }>()
@@ -42,6 +43,9 @@ export function PlayerScreen() {
         <span className="truncate text-sm text-neutral-400">
           {rom?.header.title || rom?.fileName}
         </span>
+        <div className="ml-auto">
+          <VolumeControl />
+        </div>
       </header>
       {rom ? (
         <>

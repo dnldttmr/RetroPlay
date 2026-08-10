@@ -95,6 +95,24 @@ export function PlayCircleIcon(props: IconProps) {
   )
 }
 
+export function SpeakerIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M11 5 6.5 9H3v6h3.5L11 19z" />
+      <path d="M14.5 9.5a3.5 3.5 0 0 1 0 5M17 7a7 7 0 0 1 0 10" />
+    </Icon>
+  )
+}
+
+export function SpeakerMutedIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M11 5 6.5 9H3v6h3.5L11 19z" />
+      <path d="M15 10l5 4M20 10l-5 4" />
+    </Icon>
+  )
+}
+
 export function TrashIcon(props: IconProps) {
   return (
     <Icon {...props}>
